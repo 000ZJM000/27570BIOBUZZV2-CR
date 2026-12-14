@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>06 射击拟合工作台</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="samples.js"></script>
+  <script defer src="model.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="header">
+      <div><div class="source">BIOBUZZ / 06 半场校准</div><h1>射击拟合工作台</h1></div>
+      <div class="actions">
+        <button id="open-recalibrate" type="button">新角度少点校准</button>
+        <button id="open-import" type="button">导入测点</button>
+        <button id="save" class="primary" type="button">保存方案</button>
+      </div>
+    </header>
+    <output id="feedback" class="feedback" aria-live="polite" hidden></output>
+    <section class="metrics" aria-label="拟合统计">
+      <div><span>参与拟合</span><strong id="point-count">—</strong><small id="record-count"></small></div>
+      <div><span>射向误差</span><strong id="angle-error">—</strong><small id="angle-validation"></small></div>
+      <div><span>转速误差</span><strong id="rpm-error">—</strong><small id="rpm-validation"></small></div>
+    </section>
+
+    <div class="dashboard">
+      <section class="panel field-panel" aria-labelledby="field-title">
+        <header class="section-head">
+          <h2 id="field-title">场地向量</h2>
+          <div class="actions toggles">
+            <label><input id="mirror" type="checkbox" checked> 右半场镜像</label>
+            <label><input id="extrapolate" type="checkbox"> 显示外推</label>
+          </div>
+        </header>
+        <canvas id="field" class="field" aria-label="俯视场地，实测点、不可达格与拟合射向"></canvas>
+        <div class="legend">
+          <span><i class="dot"></i>实测点</span>
+          <span><i class="key-region"></i>测点包络</span>
+          <span><i class="hatch"></i>不可达</span>
+          <span class="rpm-legend"><span id="rpm-low">—</span><i class="spectrum"></i><span id="rpm-high">—</span> RPM</span>
+        </div>
+        <section class="probe" aria-label="查询位置">
+          <div class="probe-coordinates">
+            <label>右 <input id="query-x" type="number" min="0" max="6" step="0.01" value="0.50"></label>
+            <label>前 <input id="query-y" type="number" min="0" max="6" step="0.01" value="2.50"></label>
+            <span>格</span>
+          </div>
+          <output id="probe" aria-live="polite"></output>
+        </section>
+      </section>
+
+      <section class="panel fit-panel" aria-labelledby="fit-title">
+        <header class="section-head"><h2 id="fit-title">方程与微调</h2><div class="actions"><button id="auto-tune" class="plain" type="button">自动寻优</button><button id="reset-controls" class="plain" type="button">恢复默认</button></div></header>
+        <div class="controls">
+          <label>射向修正阶数
+            <select id="angleOrder"><option value="-1">几何瞄准</option><option value="0">常数</option><option value="1">一次</option><option value="2">二次</option></select>
+          </label>
+          <label>RPM 方程阶数
+            <select id="rpmOrder"><option value="0">常数</option><option value="1">一次</option><option value="2">二次</option><option value="3">三次</option></select>
+          </label>
+          <label class="across slider-label"><span>正则化 <output id="ridge-value"></output></span>
+            <input id="ridge" type="range" min="-3" max="1" step="0.01" aria-label="正则化强度">
+          </label>
+          <label>射向微调 ° <input id="angleTrim" type="number" min="-45" max="45" step="0.25"></label>
+          <label>转速微调 RPM <input id="rpmTrim" type="number" min="-1000" max="1000" step="25"></label>
+          <div class="across actions toggles fit-toggles">
+            <label class="check"><input id="robust" type="checkbox" checked> 抗离群点拟合 (Huber)</label>
+            <label class="check"><input id="directionalRpm" type="checkbox" checked> 方向 RPM 修正</label>
+          </div>
+        </div>
+        <div class="equations">
+          <div class="equation-label"><span>当前方程</span><button id="copy-equations" class="plain" type="button">复制</button></div>
+          <div class="variables">x、y 为云台转轴坐标（格）；u、v、d 由参与拟合测点的均值与标准差标准化并限于 ±3</div>
+          <pre id="equations"></pre>
+          <p>右半场用 x → 6 − x，射向取反。测点包络之外的读数为外推。</p>
+        </div>
+        <div class="selection" id="selection">
+          <div class="equation-label"><span id="selection-title">测点微调</span><button id="clear-selection" class="plain" type="button" hidden>取消选中</button></div>
+          <p id="selection-hint">点场地图上的实测点，或在下方表格选中一个点。</p>
+          <div id="residuals" class="residuals" aria-label="射向偏差较大的测点"></div>
+          <form id="edit-form" class="controls" hidden>
+            <label>实测射向 ° <input id="edit-angle" type="number" min="-180" max="180" step="any" required></label>
+            <label>实测转速 RPM <input id="edit-rpm" type="number" min="1" max="20000" step="any" required></label>
+            <label>拟合权重 <input id="edit-weight" type="number" min="0" max="5" step="0.25" required></label>
+            <button type="submit" class="primary edit-submit">应用到测点</button>
+          </form>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel profile-panel" aria-labelledby="profile-title">
+      <header class="section-head">
+        <div><h2 id="profile-title">纵向剖面</h2><p id="profile-location"></p></div>
+        <div class="legend"><span><i class="line"></i>拟合曲线</span><span><i class="dot"></i>邻近实测</span></div>
+      </header>
+      <div class="profiles">
+        <div><h3>射向 °</h3><canvas id="angle-profile" aria-label="射向随前坐标变化的曲线"></canvas></div>
+        <div><h3>目标转速 RPM</h3><canvas id="rpm-profile" aria-label="转速随前坐标变化的曲线"></canvas></div>
+      </div>
+    </section>
+
+    <section class="panel data-panel" aria-labelledby="data-title">
+      <header class="section-head">
+        <h2 id="data-title">校准记录</h2>
+        <div class="actions">
+          <label class="check"><input id="show-blocked" type="checkbox" checked> 显示不可达</label>
+          <button id="csv" type="button">下载 CSV</button>
+        </div>
+      </header>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>点位</th><th>右 / 前（格）</th><th>射向 °</th><th>RPM</th><th>射向残差 °</th><th>RPM 残差</th><th>权重 / 状态</th></tr></thead>
+          <tbody id="records"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="import-dialog" closedby="any" aria-labelledby="import-title">
+    <form id="import-form">
+      <div class="section-head"><h2 id="import-title">导入测点或方案</h2><button id="close-import" class="plain" type="button">关闭</button></div>
+      <label class="import-text">粘贴 07 截图文字或方案 JSON
+        <textarea id="import-text" rows="9" spellcheck="false" placeholder="110:-4675/3100 111:-4232/3200 120:?!"></textarea>
+      </label>
+      <p>可直接导入车端的 shot_records.json 或已保存的 shot_model.json。</p>
+      <label class="check import-recal-check"><input id="import-recalibrate" type="checkbox"> 作为新角度少点锚点，自动迁移校准当前 24 点精测数据</label>
+      <output id="import-error" class="import-error" role="alert"></output>
+      <div class="actions import-actions">
+        <label class="file-label">选择文件<input id="import-file" type="file" accept=".txt,.json"></label>
+        <button type="submit" class="primary">导入</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="recalibrate-dialog" class="recal-dialog" closedby="any" aria-labelledby="recalibrate-title">
+    <div class="section-head">
+      <div>
+        <h2 id="recalibrate-title">定角度 · 少点迁移校准（6点校准24点）</h2>
+        <p>在车上调整固定俯仰角后，只需重测少数锚点（如 6 个格心 110–610），工作台会按新旧基准差异与径向转速梯度自动迁移全部 24 点精测数据。</p>
+      </div>
+      <button id="close-recalibrate" class="plain" type="button">关闭</button>
+    </div>
+
+    <div class="recal-toolbar">
+      <span id="recal-baseline-info" class="muted"></span>
+      <div class="actions">
+        <button id="recal-extract-centers" type="button">提取格心锚点 (**0)</button>
+        <button id="recal-set-baseline" type="button">将当前表设为基准</button>
+        <button id="recal-restore-baseline" type="button">还原到 24 点基准</button>
+      </div>
+    </div>
+
+    <div class="recal-paste-row">
+      <textarea id="recal-paste" rows="2" spellcheck="false" autofocus placeholder="粘贴新角度实测数据（如 110:-4580/3225 210:-6290/3125 ...）或读取车端 shot_records.json"></textarea>
+      <div class="recal-paste-actions">
+        <label class="file-label">读取 JSON/TXT<input id="recal-file" type="file" accept=".txt,.json"></label>
+        <button id="recal-parse-btn" type="button">填入锚点表</button>
+      </div>
+    </div>
+
+    <div class="controls recal-controls">
+      <label>迁移算法
+        <select id="recal-strategy">
+          <option value="bayesian-map">贝叶斯 MAP 2D 几何 + 抗噪收缩（推荐：偏差最低）</option>
+          <option value="local-anchor">格心抗噪锚定 + 径向梯度迁移</option>
+          <option value="global-curve">全局平滑曲线迁移</option>
+          <option value="residual-stack">新角度曲线 + 叠加旧24点残差（车上已覆盖格心时）</option>
+        </select>
+      </label>
+      <label>射向处理
+        <select id="recal-angle-mode">
+          <option value="auto">2D 几何 MAP 拟合射向偏移（推荐）</option>
+          <option value="offset">射向仅做统一零位平移 Δθ₀</option>
+          <option value="keep">保持原 24 点射向不变（仅校准 RPM）</option>
+        </select>
+      </label>
+      <label>RPM 径向阶数
+        <select id="recal-rpm-order">
+          <option value="2">二次径向 ΔRPM(r)（5–6点推荐）</option>
+          <option value="1">一次线性径向 ΔRPM(r)（2–4点）</option>
+          <option value="0">常数整体平移 ΔRPM</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="recal-block-head">
+      <h3>1. 新角度实测锚点</h3>
+      <span class="muted">勾选参与拟合的点，可直接修改实测射向与 RPM</span>
+    </div>
+    <div class="recal-table-wrap">
+      <table class="recal-anchor-table">
+        <thead>
+          <tr><th>锚点</th><th>点位</th><th>右 / 前</th><th>原基准（射向 / RPM）</th><th>新射向 °</th><th>新转速 RPM</th><th>偏移 Δθ / ΔRPM</th></tr>
+        </thead>
+        <tbody id="recal-anchors-body"></tbody>
+      </table>
+    </div>
+
+    <div class="recal-block-head">
+      <h3>2. 24 点迁移校准预览</h3>
+      <span class="muted">实时计算：应用前可核对所有点位变化</span>
+    </div>
+    <pre id="recal-summary"></pre>
+    <div class="recal-table-wrap">
+      <table>
+        <thead>
+          <tr><th>点位</th><th>右 / 前</th><th>原基准（射向 / RPM）</th><th>校准后（射向 / RPM）</th><th>迁移量 Δθ / ΔRPM</th><th>方式</th></tr>
+        </thead>
+        <tbody id="recal-preview-body"></tbody>
+      </table>
+    </div>
+
+    <output id="recal-error" class="import-error" role="alert"></output>
+    <div class="actions import-actions">
+      <button id="recal-cancel" type="button">取消</button>
+      <button id="recal-apply" type="button" class="primary">应用校准到全部精测点</button>
+    </div>
+  </dialog>
+</body>
+</html>

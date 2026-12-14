@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "kind": "biobuzz-turret-servo-calib",
+  "hardwareCalibrated": false,
+  "spanRad": 6.14355896702004,
+  "forwardRad": 3.07177948351002,
+  "sensorGearRatio": 3.9655172413793105,
+  "rightStopPhaseRad": 0.0,
+  "sensors": [
+    {
+      "name": "ST1_A",
+      "vMin": 0.08,
+      "vMax": 3.22,
+      "activeSpanRad": 6.283185307179586,
+      "deadzoneLowFrac": 0.03,
+      "deadzoneHighFrac": 0.97,
+      "polarity": 1,
+      "phaseOffsetRad": 0.0,
+      "noiseStdRad": 0.006,
+      "enabled": true
+    },
+    {
+      "name": "ST2_A",
+      "vMin": 0.08,
+      "vMax": 3.22,
+      "activeSpanRad": 6.283185307179586,
+      "deadzoneLowFrac": 0.03,
+      "deadzoneHighFrac": 0.97,
+      "polarity": 1,
+      "phaseOffsetRad": -1.5707963267948966,
+      "noiseStdRad": 0.006,
+      "enabled": true
+    },
+    {
+      "name": "ST3_A",
+      "vMin": 0.08,
+      "vMax": 3.22,
+      "activeSpanRad": 6.283185307179586,
+      "deadzoneLowFrac": 0.03,
+      "deadzoneHighFrac": 0.97,
+      "polarity": 1,
+      "phaseOffsetRad": -3.141592653589793,
+      "noiseStdRad": 0.006,
+      "enabled": true
+    },
+    {
+      "name": "ST4_A",
+      "vMin": 0.08,
+      "vMax": 3.22,
+      "activeSpanRad": 6.283185307179586,
+      "deadzoneLowFrac": 0.03,
+      "deadzoneHighFrac": 0.97,
+      "polarity": 1,
+      "phaseOffsetRad": -4.71238898038469,
+      "noiseStdRad": 0.006,
+      "enabled": true
+    }
+  ],
+  "servos": [
+    {
+      "name": "ST1",
+      "polarity": 1,
+      "neutralPos": 0.5,
+      "deadbandPos": 0.025,
+      "deadbandNeg": 0.025,
+      "gainScale": 1.0,
+      "backlashRad": 0.015,
+      "enabled": true
+    },
+    {
+      "name": "ST2",
+      "polarity": 1,
+      "neutralPos": 0.5,
+      "deadbandPos": 0.025,
+      "deadbandNeg": 0.025,
+      "gainScale": 1.0,
+      "backlashRad": 0.015,
+      "enabled": true
+    },
+    {
+      "name": "ST3",
+      "polarity": 1,
+      "neutralPos": 0.5,
+      "deadbandPos": 0.025,
+      "deadbandNeg": 0.025,
+      "gainScale": 1.0,
+      "backlashRad": 0.015,
+      "enabled": true
+    },
+    {
+      "name": "ST4",
+      "polarity": 1,
+      "neutralPos": 0.5,
+      "deadbandPos": 0.025,
+      "deadbandNeg": 0.025,
+      "gainScale": 1.0,
+      "backlashRad": 0.015,
+      "enabled": true
+    }
+  ],
+  "plant": {
+    "kSPos": 0.06477025896094585,
+    "kVPos": 0.14283087214931361,
+    "kAPos": 0.028172916961229817,
+    "kSNeg": 0.06222369859930539,
+    "kVNeg": 0.14295336560290972,
+    "kANeg": 0.02938768278039563,
+    "delaySec": 0.028,
+    "baselineScale": 0.85,
+    "identified": true,
+    "source": "python_sysid"
+  },
+  "controller": {
+    "kP": 3.6707945061842695,
+    "kI": 8.406867636780281e-05,
+    "kD": 0.4418948874190175,
+    "kFFS": 0.06349697878012561,
+    "kFFV": 0.14289211887611167,
+    "kFFA": 0.028780299870812723,
+    "steadyErrorRad": 0.007656640524082103,
+    "calibrated": true,
+    "source": "python_de_opt",
+    "dlqrGainK": [
+      5.712088965741737,
+      0.8181949801162548,
+      0.405921194614294,
+      0.41982281417615264
+    ]
+  }
+}
